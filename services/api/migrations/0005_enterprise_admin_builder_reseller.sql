@@ -1,7 +1,8 @@
 -- Stage 8–11: Enterprise Admin, Security Center Notifications,
 -- Website Builder Versions & Sandboxed Themes, and Reseller API Keys.
+-- Uses dedicated table names to avoid colliding with 0001_initial_schema.sql.
 
-CREATE TABLE IF NOT EXISTS theme_versions (
+CREATE TABLE IF NOT EXISTS builder_theme_versions (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   version_number INTEGER NOT NULL,
@@ -16,7 +17,7 @@ CREATE TABLE IF NOT EXISTS theme_versions (
   published_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_theme_versions_status ON theme_versions(status, version_number DESC);
+CREATE INDEX IF NOT EXISTS idx_builder_theme_versions_status ON builder_theme_versions(status, version_number DESC);
 
 CREATE TABLE IF NOT EXISTS reseller_accounts (
   id TEXT PRIMARY KEY,
@@ -35,7 +36,7 @@ CREATE TABLE IF NOT EXISTS reseller_accounts (
 
 CREATE INDEX IF NOT EXISTS idx_reseller_accounts_status ON reseller_accounts(status);
 
-CREATE TABLE IF NOT EXISTS reseller_api_keys (
+CREATE TABLE IF NOT EXISTS reseller_account_api_keys (
   id TEXT PRIMARY KEY,
   reseller_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -50,7 +51,7 @@ CREATE TABLE IF NOT EXISTS reseller_api_keys (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_reseller_api_keys_user ON reseller_api_keys(user_id);
+CREATE INDEX IF NOT EXISTS idx_reseller_account_api_keys_user ON reseller_account_api_keys(user_id);
 
 CREATE TABLE IF NOT EXISTS security_notifications (
   id TEXT PRIMARY KEY,

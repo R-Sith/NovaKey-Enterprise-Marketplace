@@ -385,14 +385,14 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
 
   async listThemeVersions(): Promise<ThemeVersionRecord[]> {
     const res = await this.db
-      .prepare(`SELECT * FROM theme_versions ORDER BY version_number DESC LIMIT 50`)
+      .prepare(`SELECT * FROM builder_theme_versions ORDER BY version_number DESC LIMIT 50`)
       .all<Record<string, unknown>>();
     return res.results.map((r) => this.mapTheme(r));
   }
 
   async getPublishedTheme(): Promise<ThemeVersionRecord | null> {
     const row = await this.db
-      .prepare(`SELECT * FROM theme_versions WHERE status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1`)
+      .prepare(`SELECT * FROM builder_theme_versions WHERE status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1`)
       .first<Record<string, unknown>>();
     return row ? this.mapTheme(row) : null;
   }
@@ -401,12 +401,12 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
     const id = generateId('thm');
     const now = new Date().toISOString();
     const maxRow = await this.db
-      .prepare(`SELECT COALESCE(MAX(version_number), 0) AS max_ver FROM theme_versions`)
+      .prepare(`SELECT COALESCE(MAX(version_number), 0) AS max_ver FROM builder_theme_versions`)
       .first<{ max_ver: number }>();
     const nextVer = Number(maxRow?.max_ver ?? 0) + 1;
     await this.db
       .prepare(
-        `INSERT INTO theme_versions (id, name, version_number, status, config_json, custom_css, custom_html, custom_js, created_by, created_at)
+        `INSERT INTO builder_theme_versions (id, name, version_number, status, config_json, custom_css, custom_html, custom_js, created_by, created_at)
          VALUES (?1, ?2, ?3, 'DRAFT', ?4, ?5, ?6, ?7, ?8, ?9)`,
       )
       .bind(
@@ -439,19 +439,19 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
 
   async publishThemeVersion(versionId: string, publishedBy: string): Promise<ThemeVersionRecord> {
     const existing = await this.db
-      .prepare(`SELECT * FROM theme_versions WHERE id = ?1`)
+      .prepare(`SELECT * FROM builder_theme_versions WHERE id = ?1`)
       .bind(versionId)
       .first<Record<string, unknown>>();
     if (!existing) throw notFound('Theme version not found');
     const now = new Date().toISOString();
     await this.db.batch([
-      this.db.prepare(`UPDATE theme_versions SET status = 'ARCHIVED' WHERE status = 'PUBLISHED'`),
+      this.db.prepare(`UPDATE builder_theme_versions SET status = 'ARCHIVED' WHERE status = 'PUBLISHED'`),
       this.db
-        .prepare(`UPDATE theme_versions SET status = 'PUBLISHED', published_by = ?1, published_at = ?2 WHERE id = ?3`)
+        .prepare(`UPDATE builder_theme_versions SET status = 'PUBLISHED', published_by = ?1, published_at = ?2 WHERE id = ?3`)
         .bind(publishedBy, now, versionId),
     ]);
     const updated = await this.db
-      .prepare(`SELECT * FROM theme_versions WHERE id = ?1`)
+      .prepare(`SELECT * FROM builder_theme_versions WHERE id = ?1`)
       .bind(versionId)
       .first<Record<string, unknown>>();
     return this.mapTheme(updated!);
@@ -521,7 +521,7 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
     const now = new Date().toISOString();
     await this.db
       .prepare(
-        `INSERT INTO reseller_api_keys (id, reseller_id, user_id, label, key_prefix, key_hash, scopes_json, created_at)
+        `INSERT INTO reseller_account_api_keys (id, reseller_id, user_id, label, key_prefix, key_hash, scopes_json, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
       )
       .bind(id, params.resellerId, params.userId, params.label, params.keyPrefix, params.keyHash, JSON.stringify(params.scopes), now)
@@ -541,7 +541,7 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
 
   async listResellerApiKeys(userId: string): Promise<ResellerApiKeyRecord[]> {
     const res = await this.db
-      .prepare(`SELECT id, reseller_id, user_id, label, key_prefix, scopes_json, last_used_at, revoked_at, created_at FROM reseller_api_keys WHERE user_id = ?1 ORDER BY created_at DESC`)
+      .prepare(`SELECT id, reseller_id, user_id, label, key_prefix, scopes_json, last_used_at, revoked_at, created_at FROM reseller_account_api_keys WHERE user_id = ?1 ORDER BY created_at DESC`)
       .bind(userId)
       .all<Record<string, unknown>>();
     return res.results.map((r) => ({
@@ -559,7 +559,7 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
 
   async getApiKeyByHash(keyHash: string): Promise<ResellerApiKeySecretRecord | null> {
     const r = await this.db
-      .prepare(`SELECT * FROM reseller_api_keys WHERE key_hash = ?1 AND revoked_at IS NULL`)
+      .prepare(`SELECT * FROM reseller_account_api_keys WHERE key_hash = ?1 AND revoked_at IS NULL`)
       .bind(keyHash)
       .first<Record<string, unknown>>();
     if (!r) return null;
@@ -579,14 +579,14 @@ export class D1EnterpriseRepository implements EnterpriseRepository {
 
   async touchApiKey(id: string): Promise<void> {
     await this.db
-      .prepare(`UPDATE reseller_api_keys SET last_used_at = ?1 WHERE id = ?2`)
+      .prepare(`UPDATE reseller_account_api_keys SET last_used_at = ?1 WHERE id = ?2`)
       .bind(new Date().toISOString(), id)
       .run();
   }
 
   async revokeResellerApiKey(id: string, userId: string): Promise<boolean> {
     const res = await this.db
-      .prepare(`UPDATE reseller_api_keys SET revoked_at = ?1 WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL`)
+      .prepare(`UPDATE reseller_account_api_keys SET revoked_at = ?1 WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL`)
       .bind(new Date().toISOString(), id, userId)
       .run();
     return (res.meta.changes ?? 0) > 0;
