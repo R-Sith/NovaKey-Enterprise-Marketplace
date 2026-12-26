@@ -1,0 +1,27 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      ENVIRONMENT: production
+      ALLOWED_ORIGINS: "https://store.example.com,https://admin.example.com,https://security.example.com"
+      SANDBOX_PREVIEW_ORIGIN: "https://preview.sandbox.example.com"
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    expose:
+      - "3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
