@@ -1,0 +1,52 @@
+name = "novakey-enterprise-marketplace"
+main = "services/api/src/worker.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Serves the built Vite React storefront (dist/) AND routes /api/* + /auth/callback
+# to the centralized Cloudflare Workers API on one single Worker.
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/callback", "/auth/callback/"]
+
+# Replace database_id and KV id after running:
+#   npx wrangler d1 create novakey-db
+#   npx wrangler kv namespace create RATE_LIMIT_KV
+#   npx wrangler r2 bucket create novakey-assets
+
+[[d1_databases]]
+binding = "DB"
+database_name = "novakey-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "services/api/migrations"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "novakey-assets"
+
+[[durable_objects.bindings]]
+name = "INVENTORY_LOCK"
+class_name = "InventoryLockDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["InventoryLockDO"]
+
+[vars]
+ENVIRONMENT = "production"
+API_VERSION = "v1"
+ALLOWED_ORIGINS = "https://store.example.com,https://admin.example.com,https://security.example.com"
+SANDBOX_PREVIEW_ORIGIN = "https://preview.sandbox.example.com"
+ACCESS_COOKIE_NAME = "__Host-nk_session"
+AUTH_LOG_RETENTION_DAYS = "90"
+
+# Configure private secrets with `npx wrangler secret put <NAME>`:
+# - SESSION_SIGNING_SECRET   (32+ random bytes, base64url)
+# - CODE_ENCRYPTION_KEY      (32 random bytes, base64url, AES-256-GCM DEK)
+# - CODE_HMAC_KEY            (32+ random bytes, base64url, duplicate fingerprint key)
+# - ADMIN_BOOTSTRAP_PASSCODE (optional 12+ char passcode for one-time prod claim)
