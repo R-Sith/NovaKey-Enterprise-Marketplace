@@ -26,6 +26,7 @@ import {
   buildCsvDocument,
   buildSandboxedPreviewHtml,
   computeResellerUnitPriceCents,
+  isSeasonalEventId,
   sanitizeCustomCss,
   validateApiKeyScopes,
   validateCouponCreateInput,
@@ -266,6 +267,9 @@ export async function handleEnterpriseRoutes(deps: EnterpriseRouteDeps): Promise
           seoDescription: settings.seoDescription,
           defaultCurrency: settings.defaultCurrency,
           maintenanceMode: settings.maintenanceMode,
+          activeEventId: isSeasonalEventId(settings.activeEventId)
+            ? settings.activeEventId
+            : 'christmas',
         },
       },
       200,
@@ -722,6 +726,9 @@ export async function handleEnterpriseRoutes(deps: EnterpriseRouteDeps): Promise
         Number(body.expenseRatioBps) <= 9500
           ? Number(body.expenseRatioBps)
           : current.expenseRatioBps,
+      activeEventId: isSeasonalEventId(body.activeEventId)
+        ? body.activeEventId
+        : current.activeEventId,
     };
     await repo.setSystemSetting('store_settings', next, auth.userId);
     await repo.appendAuditLog({
@@ -732,7 +739,11 @@ export async function handleEnterpriseRoutes(deps: EnterpriseRouteDeps): Promise
       targetType: 'setting',
       targetId: 'store_settings',
       requestId,
-      summary: { brandName: next.brandName, maintenanceMode: next.maintenanceMode },
+      summary: {
+        brandName: next.brandName,
+        maintenanceMode: next.maintenanceMode,
+        activeEventId: next.activeEventId,
+      },
     });
     return jsonResponse({ settings: next }, 200, headers);
   }

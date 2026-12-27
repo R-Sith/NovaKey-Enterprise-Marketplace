@@ -37,10 +37,16 @@ import {
   type CampaignAction,
   type SortOption,
 } from './utils/storefrontLayout';
+import {
+  getSeasonalEventById,
+  isSeasonalEventId,
+  type SeasonalEventId,
+} from './utils/seasonalEvents';
 
 const STORAGE_CART_KEY = 'novakey_cart_v1';
 const STORAGE_THEME_KEY = 'novakey_theme_v1';
 const STORAGE_CURRENCY_KEY = 'novakey_currency_v1';
+const STORAGE_EVENT_KEY = 'novakey_active_event_v1';
 
 function loadInitialCart(): CartItem[] {
   try {
@@ -75,6 +81,16 @@ function loadInitialCurrency(): CurrencyCode {
   return 'USD';
 }
 
+function loadInitialEventId(): SeasonalEventId {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_EVENT_KEY);
+    if (isSeasonalEventId(saved)) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'christmas';
+}
+
 export default function App() {
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
@@ -83,6 +99,7 @@ export default function App() {
 
   const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
+  const [activeEventId, setActiveEventId] = useState<SeasonalEventId>(loadInitialEventId);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
@@ -91,6 +108,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<MarketplaceProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [vaultOpen, setVaultOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -98,6 +116,16 @@ export default function App() {
   const [enterpriseTab, setEnterpriseTab] = useState<EnterpriseTab>('admin');
   const [signedInUser, setSignedInUser] = useState<{ username: string; email: string } | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
+
+  const activeEvent = useMemo(() => getSeasonalEventById(activeEventId), [activeEventId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_EVENT_KEY, activeEventId);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeEventId]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -167,18 +195,35 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchStorefront();
-
+  const refreshAuthStatus = useCallback(() => {
     fetch('/api/v1/auth/status', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { authenticated?: boolean; user?: { username: string; email: string } | null } | null) => {
-        if (data?.authenticated && data.user) {
-          setSignedInUser({ username: data.user.username, email: data.user.email });
+      .then(
+        (data: { authenticated?: boolean; user?: { username: string; email: string } | null } | null) => {
+          if (data?.authenticated && data.user) {
+            setSignedInUser({ username: data.user.username, email: data.user.email });
+          } else {
+            setSignedInUser(null);
+          }
+        },
+      )
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    fetchStorefront();
+    refreshAuthStatus();
+
+    fetch('/api/v1/store/theme', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { storeSettings?: { activeEventId?: string } } | null) => {
+        const nextEvent = data?.storeSettings?.activeEventId;
+        if (isSeasonalEventId(nextEvent)) {
+          setActiveEventId(nextEvent);
         }
       })
       .catch(() => undefined);
-  }, [fetchStorefront]);
+  }, [fetchStorefront, refreshAuthStatus]);
 
   const handleAddToCart = useCallback((product: MarketplaceProduct) => {
     setCart((prev) => upsertCartItem(prev, product, 1));
@@ -271,25 +316,47 @@ export default function App() {
       className="min-h-screen bg-[#F5F6F8] text-zinc-950 transition-colors dark:bg-[#0C0E14] dark:text-zinc-100"
     >
       <StoreHeader
+        activeEvent={activeEvent}
+        categories={activeCategoryTabs}
+        selectedCategory={selectedCategory}
+        searchQuery={searchQuery}
+        currency={currency}
         cartCount={cartTotals.itemCount}
-        signedInName={signedInUser?.username ?? null}
+        signedInUser={signedInUser}
+        onSearchChange={setSearchQuery}
+        onSearchSubmit={() => scrollToSection('catalog')}
+        onSelectCategory={handleSelectCategory}
+        onCurrencyChange={setCurrency}
+        onTriggerAction={handleCampaignAction}
         onOpenCart={() => setCartOpen(true)}
-        onOpenAuth={() => (signedInUser ? setDashboardOpen(true) : setAuthOpen(true))}
+        onOpenAuthModal={(mode) => {
+          setAuthMode(mode);
+          setAuthOpen(true);
+        }}
+        onOpenDashboard={() => setDashboardOpen(true)}
+        onOpenOrders={() => setOrdersOpen(true)}
         onOpenVault={() => setVaultOpen(true)}
+        onOpenReseller={() => {
+          setEnterpriseTab('reseller');
+          setEnterpriseOpen(true);
+        }}
+        onOpenAdminEvents={() => {
+          setEnterpriseTab('events');
+          setEnterpriseOpen(true);
+        }}
+        onSignedOut={() => {
+          setSignedInUser(null);
+          setToastText('Signed out');
+        }}
+        onOAuthSuccess={() => {
+          refreshAuthStatus();
+          setToastText('Signed in successfully');
+        }}
       />
 
       <main>
         <HeroShowcase
-          categories={activeCategoryTabs}
-          selectedCategory={selectedCategory}
-          searchQuery={searchQuery}
-          currency={currency}
-          theme={theme}
-          onSearchChange={setSearchQuery}
-          onSearchSubmit={() => scrollToSection('catalog')}
-          onSelectCategory={handleSelectCategory}
-          onCurrencyChange={setCurrency}
-          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          activeEvent={activeEvent}
           onTriggerAction={handleCampaignAction}
         />
 
@@ -602,6 +669,7 @@ export default function App() {
 
       <AuthModal
         open={authOpen}
+        initialMode={authMode}
         onClose={() => setAuthOpen(false)}
         onAuthChange={setSignedInUser}
       />
@@ -638,11 +706,19 @@ export default function App() {
       <AdminConsoleModal
         open={enterpriseOpen}
         initialTab={enterpriseTab}
+        activeEventId={activeEventId}
         products={products}
         signedInUser={signedInUser}
         onClose={() => setEnterpriseOpen(false)}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={() => {
+          setAuthMode('login');
+          setAuthOpen(true);
+        }}
         onStoreChanged={fetchStorefront}
+        onEventPreview={(nextEventId) => {
+          setActiveEventId(nextEventId);
+          setToastText(`Switched event theme to ${getSeasonalEventById(nextEventId).name}`);
+        }}
       />
 
       {toastText && (

@@ -88,6 +88,23 @@ export interface SecurityNotificationRecord {
   createdAt: string;
 }
 
+export const VALID_SEASONAL_EVENT_IDS = [
+  'default',
+  'christmas',
+  'halloween',
+  'chinese_new_year',
+  'khmer_new_year',
+  'black_friday',
+  'summer_sale',
+  'new_year',
+] as const;
+
+export type SeasonalEventId = (typeof VALID_SEASONAL_EVENT_IDS)[number];
+
+export function isSeasonalEventId(value: unknown): value is SeasonalEventId {
+  return typeof value === 'string' && VALID_SEASONAL_EVENT_IDS.includes(value as SeasonalEventId);
+}
+
 export interface StoreSettings {
   brandName: string;
   seoTitle: string;
@@ -96,6 +113,7 @@ export interface StoreSettings {
   maintenanceMode: boolean;
   lowStockThreshold: number;
   expenseRatioBps: number;
+  activeEventId: SeasonalEventId;
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
@@ -107,6 +125,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   maintenanceMode: false,
   lowStockThreshold: 5,
   expenseRatioBps: 7200, // ~72% COGS + payment fees estimate
+  activeEventId: 'christmas',
 };
 
 export const THEME_TEMPLATES: ReadonlyArray<{ id: string; name: string; description: string; config: ThemeConfig }> = [

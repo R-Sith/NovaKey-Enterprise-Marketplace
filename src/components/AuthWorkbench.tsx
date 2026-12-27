@@ -46,14 +46,19 @@ interface AuthEventItem {
 }
 
 interface AuthWorkbenchProps {
+  initialMode?: 'login' | 'register' | 'forgot';
   onAuthChange?: (user: { username: string; email: string } | null) => void;
 }
 
-export function AuthWorkbench({ onAuthChange }: AuthWorkbenchProps) {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
+export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkbenchProps) {
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
   const [user, setUser] = useState<SafeUser | null>(null);
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
@@ -329,10 +334,10 @@ export function AuthWorkbench({ onAuthChange }: AuthWorkbenchProps) {
                     setMode(tab);
                     setFeedback(null);
                   }}
-                  className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                  className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
                     mode === tab
-                      ? 'bg-blue-600 text-white'
-                      : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                      ? 'bg-[#1472FF] text-white'
+                      : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
                   }`}
                 >
                   {tab === 'forgot' ? 'Reset Password' : tab}
@@ -393,7 +398,7 @@ export function AuthWorkbench({ onAuthChange }: AuthWorkbenchProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+                className="w-full rounded-md bg-[#1472FF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D5CE0] disabled:opacity-60"
               >
                 {busy
                   ? 'Working...'

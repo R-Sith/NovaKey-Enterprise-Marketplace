@@ -3,6 +3,8 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  CalendarDays,
+  Check,
   Copy,
   Download,
   KeyRound,
@@ -16,17 +18,20 @@ import {
   X,
 } from 'lucide-react';
 import type { MarketplaceProduct } from '../utils/catalog';
+import { SEASONAL_EVENTS, type SeasonalEventId } from '../utils/seasonalEvents';
 
-export type EnterpriseTab = 'admin' | 'security' | 'builder' | 'reseller';
+export type EnterpriseTab = 'admin' | 'events' | 'security' | 'builder' | 'reseller';
 
 interface AdminConsoleModalProps {
   open: boolean;
   initialTab?: EnterpriseTab;
+  activeEventId: SeasonalEventId;
   products: MarketplaceProduct[];
   signedInUser: { username: string; email: string } | null;
   onClose: () => void;
   onOpenAuth: () => void;
   onStoreChanged: () => void;
+  onEventPreview: (eventId: SeasonalEventId) => void;
 }
 
 interface AnalyticsKpis {
@@ -167,6 +172,7 @@ interface StoreSettings {
   maintenanceMode: boolean;
   lowStockThreshold: number;
   expenseRatioBps: number;
+  activeEventId?: SeasonalEventId;
 }
 
 const DEFAULT_THEME: ThemeConfig = {
@@ -217,11 +223,13 @@ const ALL_ROLES = [
 export function AdminConsoleModal({
   open,
   initialTab = 'admin',
+  activeEventId,
   products,
   signedInUser,
   onClose,
   onOpenAuth,
   onStoreChanged,
+  onEventPreview,
 }: AdminConsoleModalProps) {
   const [tab, setTab] = useState<EnterpriseTab>(initialTab);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -565,6 +573,29 @@ export function AdminConsoleModal({
         body: JSON.stringify(settings),
       });
       showOk('Store settings saved');
+      if (settings.activeEventId) {
+        onEventPreview(settings.activeEventId);
+      }
+    } catch (err) {
+      showErr(err);
+    }
+  }
+
+  async function handleActivateEventLive(eventId: SeasonalEventId, label: string) {
+    // Always update the live preview immediately so admins see the shift right away
+    onEventPreview(eventId);
+    if (!signedInUser || !hasStaffRole || !mfaVerified) {
+      showOk(`Previewing ${label}. Sign in as MFA-verified Admin to publish it for all visitors.`);
+      return;
+    }
+    try {
+      await apiJson('/api/v1/admin/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ activeEventId: eventId }),
+      });
+      setSettings((prev) => (prev ? { ...prev, activeEventId: eventId } : prev));
+      onStoreChanged();
+      showOk(`${label} is now LIVE on the storefront!`);
     } catch (err) {
       showErr(err);
     }
@@ -738,12 +769,13 @@ export function AdminConsoleModal({
 
   const tabs: Array<{ id: EnterpriseTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'admin', label: 'Admin Dashboard', icon: LayoutDashboard },
+    { id: 'events', label: 'Seasonal Events', icon: CalendarDays },
     { id: 'security', label: 'Security Center', icon: ShieldAlert },
     { id: 'builder', label: 'Website Builder', icon: Palette },
     { id: 'reseller', label: 'Reseller Hub', icon: Store },
   ];
 
-  const showStaffGate = tab !== 'reseller' && signedInUser && !hasStaffRole;
+  const showStaffGate = tab !== 'reseller' && tab !== 'events' && signedInUser && !hasStaffRole;
 
   return (
     <div
@@ -821,7 +853,105 @@ export function AdminConsoleModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5">
-          {!signedInUser ? (
+          {tab === 'events' ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className="font-display text-lg font-bold tracking-tight">
+                    Seasonal Events &amp; Homepage Themes
+                  </h3>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    Switch the storefront backdrop, top promo banner, nav badge, and featured hero
+                    cards for Christmas, Halloween, Chinese New Year, Khmer New Year, Black Friday,
+                    and more.
+                  </p>
+                </div>
+                <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-[#11141C] dark:text-zinc-300">
+                  Active:{' '}
+                  <strong className="text-zinc-950 dark:text-white">
+                    {SEASONAL_EVENTS.find((e) => e.id === activeEventId)?.name ?? 'Christmas'}
+                  </strong>
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {SEASONAL_EVENTS.map((ev) => {
+                  const isActive = activeEventId === ev.id;
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`flex flex-col overflow-hidden rounded-xl border bg-white transition-colors dark:bg-[#141821] ${
+                        isActive
+                          ? 'border-[#1472FF] ring-1 ring-[#1472FF]'
+                          : 'border-zinc-200 dark:border-zinc-800'
+                      }`}
+                    >
+                      <div className="relative h-28 overflow-hidden bg-zinc-900">
+                        <img
+                          src={ev.backdropUrl}
+                          alt={ev.name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                        <div className="absolute inset-x-3 bottom-2 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-white">{ev.dateHint}</span>
+                          {isActive && (
+                            <span className="inline-flex items-center gap-1 rounded bg-[#1472FF] px-2 py-0.5 text-[10px] font-bold text-white">
+                              <Check className="h-3 w-3" />
+                              Active
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-1 flex-col justify-between p-3.5">
+                        <div>
+                          <p className="font-display text-sm font-bold text-zinc-950 dark:text-white">
+                            {ev.name}
+                          </p>
+                          <p className="mt-1 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+                            {ev.description}
+                          </p>
+                          <div
+                            className={`mt-2.5 truncate rounded px-2 py-1 text-[10px] font-bold text-white ${ev.promoStrip.bgClass}`}
+                          >
+                            {ev.promoStrip.highlight} · {ev.promoStrip.badge}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onEventPreview(ev.id)}
+                            className="h-8 flex-1 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                          >
+                            Preview
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isActive}
+                            onClick={() => handleActivateEventLive(ev.id, ev.name)}
+                            className="h-8 flex-1 rounded-lg bg-[#1472FF] text-xs font-semibold text-white transition-colors hover:bg-[#0D5CE0] disabled:bg-zinc-300 disabled:text-zinc-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+                          >
+                            {isActive ? 'Live' : 'Activate'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {(!signedInUser || !hasStaffRole || !mfaVerified) && (
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+                  You can preview any event theme immediately. To save an event live for all
+                  visitors in the database, sign in as an Admin with two-factor authentication
+                  enabled.
+                </p>
+              )}
+            </div>
+          ) : !signedInUser ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-800">
               <Lock className="h-8 w-8 text-blue-600 dark:text-blue-400" />
               <h3 className="mt-4 text-base font-semibold">Sign in required</h3>
