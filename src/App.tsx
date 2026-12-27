@@ -5,25 +5,22 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   Globe,
   Headphones,
   Lock,
-  Moon,
-  Package,
   Search,
-  Sun,
-  X,
 } from 'lucide-react';
 import { AdminConsoleModal, type EnterpriseTab } from './components/AdminConsoleModal';
 import { AuthModal } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CustomerDashboardModal } from './components/CustomerDashboardModal';
+import { HeroShowcase } from './components/HeroShowcase';
 import { InventoryEngineModal } from './components/InventoryEngineModal';
 import { MarketplaceFooter } from './components/MarketplaceFooter';
 import { OrdersVaultModal } from './components/OrdersVaultModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { SpotlightBannerRow } from './components/SpotlightBannerRow';
 import { StoreHeader } from './components/StoreHeader';
 import {
   calculateCartTotals,
@@ -34,8 +31,13 @@ import {
   type MarketplaceCategory,
   type MarketplaceProduct,
 } from './utils/catalog';
+import {
+  filterAndSortProducts,
+  pickTrendingProducts,
+  type CampaignAction,
+  type SortOption,
+} from './utils/storefrontLayout';
 
-const HERO_IMAGE = '/src/assets/images/hero_digital_marketplace_1798220170018.jpg';
 const STORAGE_CART_KEY = 'novakey_cart_v1';
 const STORAGE_THEME_KEY = 'novakey_theme_v1';
 const STORAGE_CURRENCY_KEY = 'novakey_currency_v1';
@@ -83,9 +85,7 @@ export default function App() {
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
-  const [showPromo, setShowPromo] = useState(true);
-  const [heroImageFailed, setHeroImageFailed] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [selectedProduct, setSelectedProduct] = useState<MarketplaceProduct | null>(null);
@@ -205,44 +205,57 @@ export default function App() {
     return populated.length > 0 ? populated : categories.slice(0, 6);
   }, [categories, products]);
 
-  const featuredProducts = useMemo(() => {
-    const preferredOrder = ['prd_steam_50_usd', 'prd_elden_deluxe_key', 'prd_workstation_pro'];
-    const preferred = preferredOrder
-      .map((id) => products.find((p) => p.id === id))
-      .filter((p): p is MarketplaceProduct => Boolean(p));
-    if (preferred.length === 3) return preferred;
-    const picks = products.filter((p) => p.isFeatured || p.isBestSeller);
-    return (picks.length >= 3 ? picks : products).slice(0, 3);
-  }, [products]);
+  const trendingProducts = useMemo(() => pickTrendingProducts(products, 3), [products]);
 
-  const filteredProducts = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
-    const list = products.filter((product) => {
-      const matchCat = selectedCategory === 'all' || product.categoryId === selectedCategory;
-      if (!matchCat) return false;
-      if (!needle) return true;
-      const catName = getCategoryName(categories, product.categoryId).toLowerCase();
-      return (
-        product.title.toLowerCase().includes(needle) ||
-        product.description.toLowerCase().includes(needle) ||
-        product.region.toLowerCase().includes(needle) ||
-        product.sku.toLowerCase().includes(needle) ||
-        catName.includes(needle)
-      );
-    });
+  const filteredProducts = useMemo(
+    () => filterAndSortProducts(products, categories, { selectedCategory, searchQuery, sortBy }),
+    [products, categories, selectedCategory, searchQuery, sortBy],
+  );
 
-    if (sortBy === 'price-asc') {
-      return [...list].sort(
-        (a, b) => a.priceCents - a.discountCents - (b.priceCents - b.discountCents),
-      );
+  const scrollToSection = useCallback((sectionId: string) => {
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    if (sortBy === 'price-desc') {
-      return [...list].sort(
-        (a, b) => b.priceCents - b.discountCents - (a.priceCents - a.discountCents),
-      );
-    }
-    return [...list].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
-  }, [products, categories, selectedCategory, searchQuery, sortBy]);
+  }, []);
+
+  const handleSelectCategory = useCallback(
+    (categoryId: string, shouldScroll = false) => {
+      setSelectedCategory(categoryId);
+      if (shouldScroll) {
+        scrollToSection('catalog');
+      }
+    },
+    [scrollToSection],
+  );
+
+  const handleCampaignAction = useCallback(
+    (action: CampaignAction) => {
+      if (action.kind === 'product') {
+        const match = products.find((p) => p.id === action.productId);
+        if (match) {
+          setSelectedProduct(match);
+          return;
+        }
+        scrollToSection('catalog');
+        return;
+      }
+      if (action.kind === 'category') {
+        setSelectedCategory(action.categoryId);
+        setSearchQuery('');
+        scrollToSection('catalog');
+        return;
+      }
+      if (action.kind === 'search') {
+        setSelectedCategory('all');
+        setSearchQuery(action.query);
+        scrollToSection('catalog');
+        return;
+      }
+      scrollToSection(action.sectionId);
+    },
+    [products, scrollToSection],
+  );
 
   const relatedProducts = useMemo(() => {
     if (!selectedProduct) return [];
@@ -255,30 +268,8 @@ export default function App() {
   return (
     <div
       id="top"
-      className="min-h-screen bg-[#F6F7F9] text-zinc-950 transition-colors dark:bg-[#090B10] dark:text-zinc-100"
+      className="min-h-screen bg-[#F5F6F8] text-zinc-950 transition-colors dark:bg-[#0C0E14] dark:text-zinc-100"
     >
-      {showPromo && (
-        <div className="border-b border-blue-500/20 bg-blue-600 text-white dark:bg-blue-700/90">
-          <div className="mx-auto flex h-9 max-w-6xl items-center justify-between gap-4 px-6 text-xs font-medium">
-            <p className="truncate">
-              <span className="hidden sm:inline">
-                Automated AES-256-GCM encrypted code delivery · Multi-currency pricing in USD, EUR,
-                GBP, and KHR
-              </span>
-              <span className="sm:hidden">Encrypted instant vault delivery · USD / EUR / GBP</span>
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowPromo(false)}
-              aria-label="Dismiss announcement"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-white/15"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
       <StoreHeader
         cartCount={cartTotals.itemCount}
         signedInName={signedInUser?.username ?? null}
@@ -288,90 +279,45 @@ export default function App() {
       />
 
       <main>
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-6 pb-16 pt-12 md:pb-20 md:pt-16">
-          <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="flex flex-col justify-center lg:col-span-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">
-                Verified Digital Storefront
-              </p>
-              <h1 className="font-display mt-4 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.35rem] dark:text-white">
-                Digital keys and gift cards, delivered straight to your vault.
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-                Shop Steam wallets, PC game editions, console passes, mobile top-ups, and software
-                licenses. Every code is region-labeled, encrypted at rest, and unlocked only after
-                verified checkout.
-              </p>
+        <HeroShowcase
+          categories={activeCategoryTabs}
+          selectedCategory={selectedCategory}
+          searchQuery={searchQuery}
+          currency={currency}
+          theme={theme}
+          onSearchChange={setSearchQuery}
+          onSearchSubmit={() => scrollToSection('catalog')}
+          onSelectCategory={handleSelectCategory}
+          onCurrencyChange={setCurrency}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onTriggerAction={handleCampaignAction}
+        />
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href="#catalog"
-                  className="inline-flex h-11 items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
-                >
-                  Browse Catalog
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-                <a
-                  href="#featured"
-                  className="inline-flex h-11 items-center whitespace-nowrap shrink-0 rounded-lg border border-zinc-300 bg-white px-5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  Featured Picks
-                </a>
-              </div>
-
-              <p className="mt-8 text-xs text-zinc-500 dark:text-zinc-500">
-                {products.length > 0 ? `${products.length} verified listings` : 'Curated catalog'} ·
-                Encrypted delivery · Global &amp; regional editions
-              </p>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="h-full min-h-[280px] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-900">
-                {!heroImageFailed ? (
-                  <img
-                    src={HERO_IMAGE}
-                    alt="NovaKey curated digital gaming cards and licenses"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImageFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full min-h-[320px] flex-col items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-950 p-8 text-zinc-400">
-                    <Package className="mb-3 h-10 w-10" />
-                    <span className="text-sm font-medium">NovaKey Digital Catalog</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Featured Picks */}
+        {/* Trending & Best Sellers */}
         <section
-          id="featured"
-          className="border-t border-zinc-200/80 py-16 md:py-20 dark:border-zinc-800/80"
+          id="trending"
+          className="py-14 md:py-16"
         >
-          <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
-                  Featured picks
+                <h2 className="font-display text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
+                  Trending keys &amp; top deals
                 </h2>
-                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  Popular wallets, passes, and editions ready for automatic vault allocation.
+                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                  Best-selling Steam wallets, PC game editions, and console passes ready to unlock.
                 </p>
               </div>
               <a
                 href="#catalog"
-                className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
+                className="text-sm font-semibold text-orange-600 transition-colors hover:text-orange-500 dark:text-orange-400 dark:hover:text-orange-300"
               >
-                View full catalog
+                See all listings
               </a>
             </div>
 
             {loading ? (
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
@@ -379,9 +325,9 @@ export default function App() {
                   />
                 ))}
               </div>
-            ) : featuredProducts.length > 0 ? (
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredProducts.map((product) => (
+            ) : trendingProducts.length > 0 ? (
+              <div className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {trendingProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
@@ -396,123 +342,103 @@ export default function App() {
           </div>
         </section>
 
+        {/* Vice Coast Poster Spotlight + Gift Cards Banner */}
+        <div id="spotlight">
+          <SpotlightBannerRow onTriggerAction={handleCampaignAction} />
+        </div>
+
         {/* Full Catalog & Filters */}
         <section
           id="catalog"
-          className="border-t border-zinc-200/80 bg-white/60 py-16 md:py-20 dark:border-zinc-800/80 dark:bg-[#0D1017]/60"
+          className="border-t border-zinc-200/80 bg-white/70 py-14 md:py-16 dark:border-zinc-800/80 dark:bg-[#10131B]"
         >
-          <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2
                   id="categories"
-                  className="font-display text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl dark:text-white"
+                  className="font-display text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white"
                 >
-                  Browse catalog
+                  Browse full marketplace
                 </h2>
-                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  Filter by category, search titles or regions, and switch display currency anytime.
+                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                  Filter by platform, search titles or region codes, and sort by biggest savings.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <label htmlFor="store-currency" className="sr-only">
-                  Currency
-                </label>
-                <select
-                  id="store-currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                  className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200"
-                >
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="KHR">KHR (៛)</option>
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200 dark:hover:bg-zinc-800"
-                >
-                  {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Search & Sort Toolbar */}
-            <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="relative flex-1 md:max-w-md">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                <label htmlFor="catalog-search" className="sr-only">
-                  Search digital products
-                </label>
-                <input
-                  id="catalog-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search games, gift cards, region, SKU..."
-                  className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-[#11141C] dark:text-white dark:placeholder:text-zinc-500"
-                />
-              </div>
-
               <div className="flex items-center gap-3">
-                <label htmlFor="catalog-sort" className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <label
+                  htmlFor="catalog-sort"
+                  className="text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                >
                   Sort
                 </label>
                 <select
                   id="catalog-sort"
                   value={sortBy}
-                  onChange={(e) =>
-                    setSortBy(e.target.value as 'featured' | 'price-asc' | 'price-desc')
-                  }
-                  className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200"
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  className="h-10 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-800 focus:border-orange-500 focus:outline-none dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-200"
                 >
                   <option value="featured">Featured first</option>
+                  <option value="discount">Biggest discount</option>
                   <option value="price-asc">Price: low to high</option>
                   <option value="price-desc">Price: high to low</option>
                 </select>
               </div>
             </div>
 
-            {/* Category Tabs */}
-            <div
-              className="mt-5 flex items-center gap-2 overflow-x-auto pb-2"
-              role="tablist"
-              aria-label="Filter by product category"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedCategory === 'all'}
-                onClick={() => setSelectedCategory('all')}
-                className={`h-9 whitespace-nowrap shrink-0 rounded-lg px-3.5 text-xs font-medium transition-colors ${
-                  selectedCategory === 'all'
-                    ? 'bg-blue-600 text-white'
-                    : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-300 dark:hover:bg-zinc-800'
-                }`}
+            {/* Secondary Search + Category Tabs */}
+            <div className="mt-7 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="relative flex-1 md:max-w-md">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <label htmlFor="catalog-search" className="sr-only">
+                  Filter marketplace listings
+                </label>
+                <input
+                  id="catalog-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by title, region, or SKU..."
+                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none dark:border-zinc-700 dark:bg-[#141821] dark:text-white dark:placeholder:text-zinc-500"
+                />
+              </div>
+
+              <div
+                className="flex items-center gap-2 overflow-x-auto pb-1"
+                role="tablist"
+                aria-label="Filter by product category"
               >
-                All Products
-              </button>
-              {activeCategoryTabs.map((category) => (
                 <button
-                  key={category.id}
                   type="button"
                   role="tab"
-                  aria-selected={selectedCategory === category.id}
-                  onClick={() => setSelectedCategory(category.id)}
-                  className={`h-9 whitespace-nowrap shrink-0 rounded-lg px-3.5 text-xs font-medium transition-colors ${
-                    selectedCategory === category.id
-                      ? 'bg-blue-600 text-white'
-                      : 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-300 dark:hover:bg-zinc-800'
+                  aria-selected={selectedCategory === 'all'}
+                  onClick={() => setSelectedCategory('all')}
+                  className={`h-9 whitespace-nowrap shrink-0 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                    selectedCategory === 'all'
+                      ? 'bg-orange-500 text-white'
+                      : 'border border-zinc-300 bg-white text-zinc-700 hover:border-orange-500/40 dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-300 dark:hover:text-white'
                   }`}
                 >
-                  {category.name}
+                  All Products
                 </button>
-              ))}
+                {activeCategoryTabs.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedCategory === category.id}
+                    onClick={() => setSelectedCategory(category.id)}
+                    className={`h-9 whitespace-nowrap shrink-0 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+                      selectedCategory === category.id
+                        ? 'bg-orange-500 text-white'
+                        : 'border border-zinc-300 bg-white text-zinc-700 hover:border-orange-500/40 dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-300 dark:hover:text-white'
+                    }`}
+                  >
+                    {category.name}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Results */}
@@ -553,7 +479,7 @@ export default function App() {
                     setSearchQuery('');
                     setSelectedCategory('all');
                   }}
-                  className="mt-4 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200"
+                  className="mt-4 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-200"
                 >
                   Reset Filters
                 </button>
@@ -584,39 +510,39 @@ export default function App() {
         {/* Guarantees & Support */}
         <section
           id="support"
-          className="border-t border-zinc-200/80 py-16 md:py-20 dark:border-zinc-800/80"
+          className="border-t border-zinc-200/80 py-14 md:py-16 dark:border-zinc-800/80"
         >
-          <div className="mx-auto max-w-6xl px-6">
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-              Built for secure digital fulfillment
+          <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+              Verified digital fulfillment on every order
             </h2>
-            <div className="mt-10 grid gap-8 border-t border-zinc-200 pt-10 md:grid-cols-3 dark:border-zinc-800">
+            <div className="mt-8 grid gap-8 border-t border-zinc-200 pt-8 md:grid-cols-3 dark:border-zinc-800">
               <div>
-                <Lock className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                <h3 className="font-display mt-4 text-base font-semibold text-zinc-950 dark:text-white">
+                <Lock className="h-5 w-5 text-orange-500" />
+                <h3 className="font-display mt-3.5 text-base font-bold text-zinc-950 dark:text-white">
                   Encrypted Code Vault
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                   Every gift card and license key is encrypted with AES-256-GCM at rest and unlocked
                   atomically after verified payment.
                 </p>
               </div>
               <div>
-                <Globe className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                <h3 className="font-display mt-4 text-base font-semibold text-zinc-950 dark:text-white">
+                <Globe className="h-5 w-5 text-orange-500" />
+                <h3 className="font-display mt-3.5 text-base font-bold text-zinc-950 dark:text-white">
                   Clear Regional Labels
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                   Each listing states its supported region and currency conversion upfront before
                   you add it to your bag.
                 </p>
               </div>
               <div>
-                <Headphones className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                <h3 className="font-display mt-4 text-base font-semibold text-zinc-950 dark:text-white">
+                <Headphones className="h-5 w-5 text-orange-500" />
+                <h3 className="font-display mt-3.5 text-base font-bold text-zinc-950 dark:text-white">
                   Account &amp; Ticket Support
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                   Protect purchases with OAuth sign-in, TOTP two-factor auth, active session
                   controls, and order ticket tracking.
                 </p>

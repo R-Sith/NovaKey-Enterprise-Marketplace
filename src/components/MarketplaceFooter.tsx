@@ -29,13 +29,13 @@ export function MarketplaceFooter({
   onOpenEnterprise,
 }: MarketplaceFooterProps) {
   return (
-    <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800/80 dark:bg-[#090B10]">
-      <div className="mx-auto max-w-6xl px-6 py-14">
+    <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800/80 dark:bg-[#0C0E14]">
+      <div className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <a
               href="#top"
-              className="font-display text-xl font-semibold tracking-tight text-zinc-950 dark:text-white"
+              className="font-display text-xl font-bold tracking-tight text-zinc-950 dark:text-white"
             >
               NovaKey
             </a>
@@ -51,7 +51,7 @@ export function MarketplaceFooter({
                 id="footer-currency"
                 value={currency}
                 onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-                className="h-9 rounded-lg border border-zinc-300 bg-zinc-50 px-3 text-xs font-medium text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200"
+                className="h-9 rounded-lg border border-zinc-300 bg-zinc-50 px-3 text-xs font-medium text-zinc-800 focus:border-orange-500 focus:outline-none dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-200"
               >
                 <option value="USD">USD ($)</option>
                 <option value="EUR">EUR (€)</option>
@@ -63,7 +63,7 @@ export function MarketplaceFooter({
                 type="button"
                 onClick={onToggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="inline-flex h-9 items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-zinc-300 bg-zinc-50 px-3 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-200/70 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-zinc-300 bg-zinc-50 px-3 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-200/70 dark:border-zinc-700 dark:bg-[#141821] dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 {theme === 'dark' ? (
                   <>
@@ -81,7 +81,7 @@ export function MarketplaceFooter({
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 dark:text-zinc-400">
               Categories
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
@@ -90,7 +90,7 @@ export function MarketplaceFooter({
                   <a
                     href="#catalog"
                     onClick={() => onSelectCategory(cat.id)}
-                    className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                    className="text-zinc-600 transition-colors hover:text-orange-600 dark:text-zinc-400 dark:hover:text-orange-400"
                   >
                     {cat.name}
                   </a>
@@ -100,22 +100,22 @@ export function MarketplaceFooter({
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 dark:text-zinc-400">
               Marketplace
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <a
-                  href="#featured"
-                  className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  href="#trending"
+                  className="text-zinc-600 transition-colors hover:text-orange-600 dark:text-zinc-400 dark:hover:text-orange-400"
                 >
-                  Featured Picks
+                  Trending Keys
                 </a>
               </li>
               <li>
                 <a
                   href="#support"
-                  className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  className="text-zinc-600 transition-colors hover:text-orange-600 dark:text-zinc-400 dark:hover:text-orange-400"
                 >
                   Delivery Guarantee
                 </a>
