@@ -60,6 +60,17 @@ export function G2AAccountMenu({
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const popupRef = useRef<Window | null>(null);
+  const pollRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pollRef.current !== null) {
+        window.clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -97,9 +108,18 @@ export function G2AAccountMenu({
     if (!open) return;
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'novakey-oauth-complete' && event.data?.status === 'ok') {
+      if (popupRef.current && event.source !== popupRef.current) return;
+      const data = event.data as { type?: string } | null;
+      if (data?.type === 'OAUTH_AUTH_SUCCESS') {
+        if (pollRef.current !== null) {
+          window.clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
+        popupRef.current = null;
         onOAuthSuccess();
         onClose();
+      } else if (data?.type === 'OAUTH_AUTH_ERROR') {
+        setOauthError('OAuth sign-in was cancelled or failed. Please try again.');
       }
     }
     window.addEventListener('message', handleMessage);
@@ -114,23 +134,46 @@ export function G2AAccountMenu({
         credentials: 'include',
       });
       const json = (await res.json().catch(() => ({}))) as {
-        authorizationUrl?: string;
+        url?: string;
         error?: { message?: string };
       };
-      if (!res.ok || !json.authorizationUrl) {
-        throw new Error(
-          json.error?.message ??
-            `${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth is not configured yet.`,
-        );
+      if (!res.ok) {
+        throw new Error(json.error?.message || `Unable to start sign-in (HTTP ${res.status}).`);
+      }
+      if (!json.url) {
+        throw new Error('Sign-in service did not return a valid redirect URL. Please redeploy the API.');
       }
       const popup = window.open(
-        json.authorizationUrl,
+        json.url,
         `novakey_oauth_${provider}`,
         'width=520,height=640,resizable=yes,scrollbars=yes',
       );
       if (!popup) {
-        window.location.href = json.authorizationUrl;
+        window.location.href = json.url;
+        return;
       }
+      popupRef.current = popup;
+      if (pollRef.current !== null) {
+        window.clearInterval(pollRef.current);
+      }
+      pollRef.current = window.setInterval(() => {
+        if (popup.closed) {
+          if (pollRef.current !== null) {
+            window.clearInterval(pollRef.current);
+            pollRef.current = null;
+          }
+          popupRef.current = null;
+          fetch('/api/v1/auth/status', { credentials: 'include' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((status: { authenticated?: boolean } | null) => {
+              if (status?.authenticated) {
+                onOAuthSuccess();
+                onClose();
+              }
+            })
+            .catch(() => undefined);
+        }
+      }, 600);
     } catch (err) {
       setOauthError(err instanceof Error ? err.message : 'Unable to start sign-in.');
     } finally {
