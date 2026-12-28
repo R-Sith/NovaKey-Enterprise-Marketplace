@@ -19,7 +19,11 @@ test('includes Christmas, Halloween, Chinese New Year, Khmer New Year, and Black
 test('every seasonal event provides exactly 4 hero cards and a backdrop image', () => {
   for (const ev of SEASONAL_EVENTS) {
     assert.equal(ev.cards.length, 4, `${ev.id} should have 4 hero cards`);
-    assert.ok(ev.backdropUrl.startsWith('/src/assets/images/'), `${ev.id} needs local backdrop`);
+    assert.ok(
+      ev.backdropUrl.startsWith('/src/assets/images/') ||
+        ev.backdropUrl.startsWith('/assets/real/'),
+      `${ev.id} needs local backdrop`,
+    );
     assert.ok(ev.promoStrip.highlight.length > 0);
   }
 });

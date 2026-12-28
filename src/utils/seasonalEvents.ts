@@ -53,9 +53,9 @@ export interface SeasonalEventTheme {
 
 export const EVENT_ASSETS = {
   bgChristmas: '/src/assets/images/event_bg_christmas_1798340934417.jpg',
-  bgHalloween: '/src/assets/images/event_bg_halloween_1798340934623.jpg',
+  bgHalloween: '/assets/real/halloween-real.jpg',
   bgChineseNewYear: '/src/assets/images/event_bg_chinese_new_year_1798340935809.jpg',
-  bgKhmerNewYear: '/src/assets/images/event_bg_khmer_new_year_1798340936309.jpg',
+  bgKhmerNewYear: '/assets/real/angkor-real.jpg',
   bgBlackFriday: '/src/assets/images/event_bg_black_friday_1798340936151.jpg',
   bgViceCoast: '/src/assets/images/banner_vice_coast_gta_1798339892632.jpg',
   cardHolidayBundle: '/src/assets/images/card_holiday_bundle_vertical_1798340937154.jpg',

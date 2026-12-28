@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Heart, Package, ShoppingBag, Star, X } from 'lucide-react';
+import { Heart, ShoppingBag, Star, X } from 'lucide-react';
 import {
   calculateDiscountPercent,
   formatMoney,
   type CurrencyCode,
   type MarketplaceProduct,
 } from '../utils/catalog';
+import { BrandProductCover } from './BrandVisuals';
 
 interface ProductReviewItem {
   id: string;
@@ -39,7 +40,6 @@ export function ProductDetailModal({
   onSelectRelated,
   onOpenAuth,
 }: ProductDetailModalProps) {
-  const [imageFailed, setImageFailed] = useState(false);
   const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
   const [averageRating, setAverageRating] = useState(0);
   const [wishlisted, setWishlisted] = useState(false);
@@ -47,10 +47,8 @@ export function ProductDetailModal({
 
   const finalCents = Math.max(0, product.priceCents - product.discountCents);
   const discountPct = calculateDiscountPercent(product.priceCents, product.discountCents);
-  const primaryImage = product.imageUrls[0];
 
   useEffect(() => {
-    setImageFailed(false);
     fetch(`/api/v1/store/products/${encodeURIComponent(product.id)}/reviews`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { items?: ProductReviewItem[]; averageRating?: number } | null) => {
@@ -119,21 +117,8 @@ export function ProductDetailModal({
         </button>
 
         <div className="grid items-stretch gap-0 md:grid-cols-2">
-          <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100 md:aspect-auto md:min-h-[380px] dark:bg-zinc-900">
-            {primaryImage && !imageFailed ? (
-              <img
-                src={primaryImage}
-                alt={product.title}
-                referrerPolicy="no-referrer"
-                onError={() => setImageFailed(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center text-zinc-500">
-                <Package className="mb-2 h-10 w-10" />
-                <span className="text-sm">{categoryName}</span>
-              </div>
-            )}
+          <div className="group aspect-[4/3] w-full overflow-hidden bg-zinc-900 md:aspect-auto md:min-h-[380px]">
+            <BrandProductCover product={product} />
           </div>
 
           <div className="flex flex-col justify-between p-6 md:p-8">

@@ -9,8 +9,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+import { OAuthBrandLogo, type OAuthProviderKey } from './BrandVisuals';
+
 interface ProviderStatus {
-  provider: 'google' | 'discord' | 'tiktok' | 'microsoft';
+  provider: OAuthProviderKey;
   label: string;
   configured: boolean;
   redirectUri: string;
@@ -30,32 +32,7 @@ interface G2AAccountMenuProps {
 }
 
 function ProviderBadgeIcon({ provider }: { provider: ProviderStatus['provider'] }) {
-  if (provider === 'google') {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#4285F4]">
-        G
-      </span>
-    );
-  }
-  if (provider === 'discord') {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#5865F2] text-[11px] font-bold text-white">
-        D
-      </span>
-    );
-  }
-  if (provider === 'tiktok') {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white ring-1 ring-white/25">
-        T
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#00A4EF] text-[10px] font-bold text-white">
-      M
-    </span>
-  );
+  return <OAuthBrandLogo provider={provider} className="h-5 w-5" />;
 }
 
 const DEFAULT_PROVIDERS: ProviderStatus[] = [

@@ -17,6 +17,7 @@ import type { CurrencyCode, MarketplaceCategory } from '../utils/catalog';
 import type { SeasonalEventTheme } from '../utils/seasonalEvents';
 import type { CampaignAction } from '../utils/storefrontLayout';
 import { G2AAccountMenu } from './G2AAccountMenu';
+import { BRAND_LOGOS } from './BrandVisuals';
 
 interface StoreHeaderProps {
   activeEvent: SeasonalEventTheme;
@@ -79,6 +80,13 @@ export function StoreHeader({
               onClick={() => onTriggerAction(activeEvent.promoStrip.action)}
               className="flex items-center gap-2 truncate whitespace-nowrap font-bold tracking-wide transition-opacity hover:opacity-90"
             >
+              {activeEvent.promoStrip.prefix.toUpperCase().includes('XBOX') && (
+                <img
+                  src={BRAND_LOGOS.xboxWhite}
+                  alt="Xbox"
+                  className="h-4 w-4 shrink-0 object-contain"
+                />
+              )}
               <span className="hidden opacity-90 sm:inline">{activeEvent.promoStrip.prefix}</span>
               <span className="uppercase">{activeEvent.promoStrip.highlight}</span>
               <span

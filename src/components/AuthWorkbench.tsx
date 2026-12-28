@@ -9,6 +9,7 @@ import {
   Smartphone,
   Trash2,
 } from 'lucide-react';
+import { OAuthBrandLogo, type OAuthProviderKey } from './BrandVisuals';
 
 interface SafeUser {
   id: string;
@@ -23,7 +24,7 @@ interface SafeUser {
 }
 
 interface ProviderStatus {
-  provider: 'google' | 'discord' | 'tiktok' | 'microsoft';
+  provider: OAuthProviderKey;
   label: string;
   configured: boolean;
   redirectUri: string;
@@ -425,10 +426,13 @@ export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkb
                   key={provider.provider}
                   type="button"
                   onClick={() => handleOAuthClick(provider, 'login')}
-                  className="flex items-center justify-between rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-zinc-800 transition-colors hover:border-blue-500/60 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200 dark:hover:border-blue-500/60 dark:hover:bg-zinc-800/80"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-xs font-medium text-zinc-800 transition-colors hover:border-blue-500/60 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-200 dark:hover:border-blue-500/60 dark:hover:bg-zinc-800/80"
                 >
-                  <span>Continue with {provider.label}</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
+                  <span className="flex items-center gap-2.5">
+                    <OAuthBrandLogo provider={provider.provider} className="h-4 w-4" />
+                    <span>Continue with {provider.label}</span>
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
                 </button>
               ))}
             </div>
@@ -538,8 +542,9 @@ export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkb
                         key={p.provider}
                         type="button"
                         onClick={() => handleUnlink(p.provider)}
-                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-700 hover:bg-rose-500/15 hover:text-rose-700 dark:text-emerald-300 dark:hover:text-rose-300"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-700 hover:bg-rose-500/15 hover:text-rose-700 dark:text-emerald-300 dark:hover:text-rose-300"
                       >
+                        <OAuthBrandLogo provider={p.provider} className="h-3.5 w-3.5" />
                         {p.label} (Unlink)
                       </button>
                     ) : (
@@ -547,9 +552,10 @@ export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkb
                         key={p.provider}
                         type="button"
                         onClick={() => handleOAuthClick(p, 'link')}
-                        className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 hover:border-blue-500/60 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-300"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 hover:border-blue-500/60 dark:border-zinc-700 dark:bg-[#11141C] dark:text-zinc-300"
                       >
-                        + Link {p.label}
+                        <OAuthBrandLogo provider={p.provider} className="h-3.5 w-3.5" />+ Link{' '}
+                        {p.label}
                       </button>
                     );
                   })}
