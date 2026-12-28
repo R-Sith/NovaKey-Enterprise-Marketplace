@@ -6,7 +6,8 @@
 import { validationError } from './errors';
 import type { CodeStatus, CreateProductInput, UpdateProductInput } from './types';
 
-const LOCAL_ASSET_IMAGE_PATTERN = /^\/src\/assets\/images\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/;
+const LOCAL_ASSET_IMAGE_PATTERN =
+  /^\/(?:src\/assets\/images|assets\/real)\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/;
 const VALID_CODE_STATUSES = new Set<CodeStatus>(['AVAILABLE', 'RESERVED', 'SOLD', 'REVOKED']);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

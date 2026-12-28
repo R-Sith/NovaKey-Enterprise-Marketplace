@@ -772,12 +772,14 @@ export default function App() {
         initialTab={enterpriseTab}
         activeEventId={activeEventId}
         products={products}
+        categories={categories}
         signedInUser={signedInUser}
         onClose={() => setEnterpriseOpen(false)}
         onOpenAuth={() => {
           setAuthMode('login');
           setAuthOpen(true);
         }}
+        onOpenVault={() => setVaultOpen(true)}
         onStoreChanged={fetchStorefront}
         onEventPreview={(nextEventId) => {
           setActiveEventId(nextEventId);

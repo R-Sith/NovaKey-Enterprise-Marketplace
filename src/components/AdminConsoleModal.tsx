@@ -10,6 +10,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Lock,
+  PackagePlus,
   Palette,
   RefreshCw,
   ShieldAlert,
@@ -17,20 +18,23 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { MarketplaceProduct } from '../utils/catalog';
+import type { MarketplaceCategory, MarketplaceProduct } from '../utils/catalog';
 import { SEASONAL_EVENTS, type SeasonalEventId } from '../utils/seasonalEvents';
 import { hasStaffAccess } from '../utils/roles';
+import { AdminProductsPanel } from './AdminProductsPanel';
 
-export type EnterpriseTab = 'admin' | 'events' | 'security' | 'builder' | 'reseller';
+export type EnterpriseTab = 'admin' | 'products' | 'events' | 'security' | 'builder' | 'reseller';
 
 interface AdminConsoleModalProps {
   open: boolean;
   initialTab?: EnterpriseTab;
   activeEventId: SeasonalEventId;
   products: MarketplaceProduct[];
+  categories: MarketplaceCategory[];
   signedInUser: { username: string; email: string } | null;
   onClose: () => void;
   onOpenAuth: () => void;
+  onOpenVault: () => void;
   onStoreChanged: () => void;
   onEventPreview: (eventId: SeasonalEventId) => void;
   onRolesChanged?: (roles: string[]) => void;
@@ -227,9 +231,11 @@ export function AdminConsoleModal({
   initialTab = 'admin',
   activeEventId,
   products,
+  categories,
   signedInUser,
   onClose,
   onOpenAuth,
+  onOpenVault,
   onStoreChanged,
   onEventPreview,
   onRolesChanged,
@@ -298,9 +304,12 @@ export function AdminConsoleModal({
     return () => window.clearTimeout(t);
   }, [notice]);
 
-  const showOk = (text: string) => setNotice({ kind: 'ok', text });
-  const showErr = (err: unknown) =>
-    setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Action failed' });
+  const showOk = useCallback((text: string) => setNotice({ kind: 'ok', text }), []);
+  const showErr = useCallback(
+    (err: unknown) =>
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Action failed' }),
+    [],
+  );
 
   const loadBootstrapAndRole = useCallback(async () => {
     try {
@@ -771,6 +780,7 @@ export function AdminConsoleModal({
 
   const allTabs: Array<{ id: EnterpriseTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'admin', label: 'Admin Dashboard', icon: LayoutDashboard },
+    { id: 'products', label: 'Products & Stock', icon: PackagePlus },
     { id: 'events', label: 'Seasonal Events', icon: CalendarDays },
     { id: 'security', label: 'Security Center', icon: ShieldAlert },
     { id: 'builder', label: 'Website Builder', icon: Palette },
@@ -932,6 +942,17 @@ export function AdminConsoleModal({
                 Open Account &amp; 2FA Setup
               </button>
             </div>
+          ) : tab === 'products' ? (
+            <AdminProductsPanel
+              categories={categories}
+              onStoreChanged={onStoreChanged}
+              onOpenVault={() => {
+                onClose();
+                onOpenVault();
+              }}
+              onOk={showOk}
+              onError={showErr}
+            />
           ) : tab === 'events' ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-3">
