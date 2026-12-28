@@ -8,6 +8,7 @@ import {
   Repeat,
   Search,
   ShoppingCart,
+  Snowflake,
   Star,
   Store,
   User,
@@ -27,6 +28,8 @@ interface StoreHeaderProps {
   currency: CurrencyCode;
   cartCount: number;
   signedInUser: { username: string; email: string } | null;
+  effectsEnabled: boolean;
+  onToggleEffects: () => void;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onSelectCategory: (categoryId: string, scrollToCatalog?: boolean) => void;
@@ -51,6 +54,8 @@ export function StoreHeader({
   currency,
   cartCount,
   signedInUser,
+  effectsEnabled,
+  onToggleEffects,
   onSearchChange,
   onSearchSubmit,
   onSelectCategory,
@@ -224,6 +229,20 @@ export function StoreHeader({
 
             <button
               type="button"
+              onClick={onToggleEffects}
+              aria-label={effectsEnabled ? 'Turn off seasonal effects' : 'Turn on seasonal effects'}
+              title={effectsEnabled ? 'Effects On' : 'Effects Off'}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                effectsEnabled
+                  ? 'border-sky-500/60 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
+                  : 'border-zinc-700/80 bg-[#151820] text-zinc-400 hover:border-zinc-500 hover:text-white'
+              }`}
+            >
+              <Snowflake className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenDashboard}
               aria-label="Open wishlist and dashboard"
               className="hidden h-10 w-10 items-center justify-center rounded-full border border-zinc-700/80 bg-[#151820] text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white sm:inline-flex"
@@ -253,7 +272,7 @@ export function StoreHeader({
             e.preventDefault();
             onSearchSubmit();
           }}
-          className="px-4 pb-2.5 md:hidden"
+          className="px-4 pb-2 md:hidden"
         >
           <div className="flex items-center overflow-hidden rounded-full bg-white">
             <label htmlFor="g2a-mobile-search" className="sr-only">
@@ -265,17 +284,70 @@ export function StoreHeader({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="What are you looking for?"
-              className="h-9 flex-1 bg-transparent pl-4 pr-2 text-xs text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
+              className="h-10 flex-1 bg-transparent pl-4 pr-2 text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
             />
             <button
               type="submit"
               aria-label="Search marketplace"
-              className="inline-flex h-9 w-10 shrink-0 items-center justify-center bg-[#1472FF] text-white"
+              className="inline-flex h-10 w-11 shrink-0 items-center justify-center bg-[#1472FF] text-white"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-4 w-4" />
             </button>
           </div>
         </form>
+
+        {/* Mobile scrollable quick category & events bar for phone browsers */}
+        <nav
+          aria-label="Mobile quick categories"
+          className="flex items-center gap-2 overflow-x-auto border-t border-zinc-800/70 bg-[#10131A] px-4 py-2 text-xs font-medium text-zinc-200 md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => onSelectCategory('cat_steam_keys', true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-800/80 px-3 py-1.5 whitespace-nowrap"
+          >
+            <Gamepad2 className="h-3.5 w-3.5 text-zinc-400" />
+            Gaming
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectCategory('cat_steam_wallet', true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-800/80 px-3 py-1.5 whitespace-nowrap"
+          >
+            <Gift className="h-3.5 w-3.5 text-zinc-400" />
+            Gifts
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectCategory('cat_xbox', true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-800/80 px-3 py-1.5 whitespace-nowrap"
+          >
+            <Repeat className="h-3.5 w-3.5 text-zinc-400" />
+            Passes
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAdminEvents}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-300 whitespace-nowrap"
+          >
+            <Star className="h-3.5 w-3.5" />
+            {activeEvent.navLabel}
+          </button>
+          <a
+            href="#trending"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600/90 px-3 py-1.5 font-bold text-white whitespace-nowrap"
+          >
+            HOT
+          </a>
+          <button
+            type="button"
+            onClick={onOpenReseller}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#6D28D9] px-3 py-1.5 font-semibold text-white whitespace-nowrap"
+          >
+            <Store className="h-3.5 w-3.5" />
+            Reseller
+          </button>
+        </nav>
 
         {/* Secondary icon navigation strip matching G2A Image 2 */}
         <nav

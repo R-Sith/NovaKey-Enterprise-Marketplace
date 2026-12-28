@@ -779,14 +779,14 @@ export function AdminConsoleModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Enterprise Operations Console"
     >
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white text-zinc-950 shadow-2xl dark:border-zinc-800 dark:bg-[#0D1017] dark:text-zinc-100">
+      <div className="flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden rounded-none border-0 bg-white text-zinc-950 shadow-2xl sm:h-auto sm:max-h-[94vh] sm:rounded-2xl sm:border sm:border-zinc-200 dark:bg-[#0D1017] dark:text-zinc-100 sm:dark:border-zinc-800">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 sm:px-5 sm:py-4 dark:border-zinc-800">
           <div>
             <h2 className="font-display text-lg font-semibold tracking-tight">
               NovaKey Enterprise Console
@@ -852,7 +852,7 @@ export function AdminConsoleModal({
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
           {tab === 'events' ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -988,13 +988,13 @@ export function AdminConsoleModal({
                       value={bootstrapPasscode}
                       onChange={(e) => setBootstrapPasscode(e.target.value)}
                       placeholder="Enter ADMIN_BOOTSTRAP_PASSCODE"
-                      className="h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-[#0D1017]"
+                      className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm sm:h-9 sm:text-xs dark:border-zinc-700 dark:bg-[#0D1017]"
                     />
                   )}
                   <button
                     type="button"
                     onClick={handleBootstrapClaim}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                    className="h-11 w-full rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-500 sm:h-10 sm:w-auto sm:text-xs"
                   >
                     Claim Super Admin (One-Time Setup)
                   </button>

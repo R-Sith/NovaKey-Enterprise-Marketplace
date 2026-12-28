@@ -833,15 +833,16 @@ export class D1AuthRepository implements AuthRepository {
 
   async setUserRoles(userId: string, roles: RoleName[]): Promise<void> {
     const unique = Array.from(new Set(roles));
+    const now = new Date().toISOString();
     const stmts = [this.db.prepare('DELETE FROM user_roles WHERE user_id = ?1').bind(userId)];
     for (const roleName of unique) {
       stmts.push(
         this.db
           .prepare(
-            `INSERT INTO user_roles (user_id, role_id)
-             SELECT ?1, id FROM roles WHERE name = ?2`,
+            `INSERT INTO user_roles (user_id, role_id, assigned_by, assigned_at)
+             SELECT ?1, id, ?3, ?4 FROM roles WHERE name = ?2`,
           )
-          .bind(userId, roleName),
+          .bind(userId, roleName, userId, now),
       );
     }
     await this.db.batch(stmts);

@@ -20,6 +20,7 @@ import { MarketplaceFooter } from './components/MarketplaceFooter';
 import { OrdersVaultModal } from './components/OrdersVaultModal';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { SeasonalEffectsOverlay } from './components/SeasonalEffectsOverlay';
 import { SpotlightBannerRow } from './components/SpotlightBannerRow';
 import { StoreHeader } from './components/StoreHeader';
 import {
@@ -47,6 +48,7 @@ const STORAGE_CART_KEY = 'novakey_cart_v1';
 const STORAGE_THEME_KEY = 'novakey_theme_v1';
 const STORAGE_CURRENCY_KEY = 'novakey_currency_v1';
 const STORAGE_EVENT_KEY = 'novakey_active_event_v1';
+const STORAGE_EFFECTS_KEY = 'novakey_effects_v1';
 
 function loadInitialCart(): CartItem[] {
   try {
@@ -91,6 +93,16 @@ function loadInitialEventId(): SeasonalEventId {
   return 'christmas';
 }
 
+function loadInitialEffectsEnabled(): boolean {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_EFFECTS_KEY);
+    if (saved === '0') return false;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
 export default function App() {
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
@@ -100,6 +112,7 @@ export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [activeEventId, setActiveEventId] = useState<SeasonalEventId>(loadInitialEventId);
+  const [effectsEnabled, setEffectsEnabled] = useState<boolean>(loadInitialEffectsEnabled);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
@@ -126,6 +139,14 @@ export default function App() {
       // ignore storage errors
     }
   }, [activeEventId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_EFFECTS_KEY, effectsEnabled ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [effectsEnabled]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -315,6 +336,7 @@ export default function App() {
       id="top"
       className="min-h-screen bg-[#F5F6F8] text-zinc-950 transition-colors dark:bg-[#0C0E14] dark:text-zinc-100"
     >
+      <SeasonalEffectsOverlay eventId={activeEventId} enabled={effectsEnabled} />
       <StoreHeader
         activeEvent={activeEvent}
         categories={activeCategoryTabs}
@@ -323,6 +345,14 @@ export default function App() {
         currency={currency}
         cartCount={cartTotals.itemCount}
         signedInUser={signedInUser}
+        effectsEnabled={effectsEnabled}
+        onToggleEffects={() => {
+          setEffectsEnabled((prev) => {
+            const next = !prev;
+            setToastText(next ? 'Seasonal effects turned on' : 'Seasonal effects turned off');
+            return next;
+          });
+        }}
         onSearchChange={setSearchQuery}
         onSearchSubmit={() => scrollToSection('catalog')}
         onSelectCategory={handleSelectCategory}

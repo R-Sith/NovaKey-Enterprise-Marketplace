@@ -154,12 +154,12 @@ export function G2AAccountMenu({
       ref={menuRef}
       role="dialog"
       aria-label="Account menu"
-      className="absolute right-0 top-[calc(100%+12px)] z-50 w-[300px] rounded-xl border border-zinc-700/80 bg-[#1B1E26] p-5 text-white shadow-2xl sm:w-[320px]"
+      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top,0px)+104px)] z-50 mx-auto max-h-[calc(100dvh-116px)] max-w-[360px] overflow-y-auto rounded-xl border border-zinc-700/80 bg-[#1B1E26] p-4 text-white shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+12px)] sm:mx-0 sm:max-h-none sm:w-[320px] sm:max-w-none sm:overflow-visible sm:p-5"
     >
-      {/* Top caret triangle matching G2A popover */}
+      {/* Top caret triangle matching G2A popover (desktop/tablet only) */}
       <span
         aria-hidden="true"
-        className="absolute -top-2 right-12 h-4 w-4 rotate-45 border-l border-t border-zinc-700/80 bg-[#1B1E26]"
+        className="hidden sm:block sm:absolute sm:-top-2 sm:right-12 sm:h-4 sm:w-4 sm:rotate-45 sm:border-l sm:border-t sm:border-zinc-700/80 sm:bg-[#1B1E26]"
       />
 
       {!signedInUser ? (
@@ -173,7 +173,7 @@ export function G2AAccountMenu({
                 type="button"
                 disabled={busyProvider === prov.provider}
                 onClick={() => startOAuth(prov.provider)}
-                className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-zinc-500/70 bg-transparent px-4 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white/5 disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-zinc-500/70 bg-transparent px-4 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white/5 disabled:opacity-60 sm:h-10"
               >
                 <ProviderBadgeIcon provider={prov.provider} />
                 <span>
@@ -190,7 +190,7 @@ export function G2AAccountMenu({
                 onClose();
                 onOpenAuthModal('login');
               }}
-              className="mt-1 flex h-10 w-full items-center justify-center rounded-md bg-[#1472FF] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0D5CE0]"
+              className="mt-1 flex h-11 w-full items-center justify-center rounded-md bg-[#1472FF] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0D5CE0] sm:h-10"
             >
               Sign in
             </button>
