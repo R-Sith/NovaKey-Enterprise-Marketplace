@@ -5,6 +5,7 @@ interface MarketplaceFooterProps {
   categories: MarketplaceCategory[];
   currency: CurrencyCode;
   theme: 'dark' | 'light';
+  isStaff: boolean;
   onSelectCategory: (categoryId: string) => void;
   onCurrencyChange: (currency: CurrencyCode) => void;
   onToggleTheme: () => void;
@@ -19,6 +20,7 @@ export function MarketplaceFooter({
   categories,
   currency,
   theme,
+  isStaff,
   onSelectCategory,
   onCurrencyChange,
   onToggleTheme,
@@ -147,33 +149,37 @@ export function MarketplaceFooter({
                   My Orders &amp; Codes
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenVault}
-                  className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                >
-                  Inventory Vault Console
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenEnterprise('admin')}
-                  className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                >
-                  Admin &amp; Security Center
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onOpenEnterprise('builder')}
-                  className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                >
-                  Website Builder
-                </button>
-              </li>
+              {isStaff && (
+                <>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onOpenVault}
+                      className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                    >
+                      Inventory Vault Console
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEnterprise('admin')}
+                      className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                    >
+                      Admin &amp; Security Center
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEnterprise('builder')}
+                      className="text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                    >
+                      Website Builder
+                    </button>
+                  </li>
+                </>
+              )}
               <li>
                 <button
                   type="button"

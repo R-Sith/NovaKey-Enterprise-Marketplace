@@ -43,6 +43,7 @@ import {
   isSeasonalEventId,
   type SeasonalEventId,
 } from './utils/seasonalEvents';
+import { hasStaffAccess, type SignedInUser } from './utils/roles';
 
 const STORAGE_CART_KEY = 'novakey_cart_v1';
 const STORAGE_THEME_KEY = 'novakey_theme_v1';
@@ -127,9 +128,10 @@ export default function App() {
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [enterpriseOpen, setEnterpriseOpen] = useState(false);
   const [enterpriseTab, setEnterpriseTab] = useState<EnterpriseTab>('admin');
-  const [signedInUser, setSignedInUser] = useState<{ username: string; email: string } | null>(null);
+  const [signedInUser, setSignedInUser] = useState<SignedInUser | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
 
+  const isStaff = useMemo(() => hasStaffAccess(signedInUser?.roles), [signedInUser]);
   const activeEvent = useMemo(() => getSeasonalEventById(activeEventId), [activeEventId]);
 
   useEffect(() => {
@@ -220,15 +222,45 @@ export default function App() {
     fetch('/api/v1/auth/status', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then(
-        (data: { authenticated?: boolean; user?: { username: string; email: string } | null } | null) => {
+        (
+          data: {
+            authenticated?: boolean;
+            user?: { username: string; email: string; roles?: string[] } | null;
+          } | null,
+        ) => {
           if (data?.authenticated && data.user) {
-            setSignedInUser({ username: data.user.username, email: data.user.email });
+            setSignedInUser({
+              username: data.user.username,
+              email: data.user.email,
+              roles: data.user.roles ?? [],
+            });
           } else {
             setSignedInUser(null);
           }
         },
       )
       .catch(() => undefined);
+  }, []);
+
+  // Direct owner/staff entry via /admin, #admin, or ?admin=1 keeps admin links hidden from customers.
+  useEffect(() => {
+    const isAdminRoute =
+      window.location.pathname === '/admin' ||
+      window.location.pathname === '/admin/' ||
+      window.location.hash === '#admin' ||
+      new URLSearchParams(window.location.search).get('admin') === '1';
+    if (isAdminRoute) {
+      setEnterpriseTab('admin');
+      setEnterpriseOpen(true);
+    }
+    const handleHashChange = () => {
+      if (window.location.hash === '#admin') {
+        setEnterpriseTab('admin');
+        setEnterpriseOpen(true);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useEffect(() => {
@@ -345,6 +377,7 @@ export default function App() {
         currency={currency}
         cartCount={cartTotals.itemCount}
         signedInUser={signedInUser}
+        isStaff={isStaff}
         effectsEnabled={effectsEnabled}
         onToggleEffects={() => {
           setEffectsEnabled((prev) => {
@@ -653,6 +686,7 @@ export default function App() {
         categories={categories}
         currency={currency}
         theme={theme}
+        isStaff={isStaff}
         onSelectCategory={(categoryId) => setSelectedCategory(categoryId)}
         onCurrencyChange={setCurrency}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -748,6 +782,9 @@ export default function App() {
         onEventPreview={(nextEventId) => {
           setActiveEventId(nextEventId);
           setToastText(`Switched event theme to ${getSeasonalEventById(nextEventId).name}`);
+        }}
+        onRolesChanged={(nextRoles) => {
+          setSignedInUser((prev) => (prev ? { ...prev, roles: nextRoles } : prev));
         }}
       />
 

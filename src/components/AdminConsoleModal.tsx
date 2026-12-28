@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { MarketplaceProduct } from '../utils/catalog';
 import { SEASONAL_EVENTS, type SeasonalEventId } from '../utils/seasonalEvents';
+import { hasStaffAccess } from '../utils/roles';
 
 export type EnterpriseTab = 'admin' | 'events' | 'security' | 'builder' | 'reseller';
 
@@ -32,6 +33,7 @@ interface AdminConsoleModalProps {
   onOpenAuth: () => void;
   onStoreChanged: () => void;
   onEventPreview: (eventId: SeasonalEventId) => void;
+  onRolesChanged?: (roles: string[]) => void;
 }
 
 interface AnalyticsKpis {
@@ -230,6 +232,7 @@ export function AdminConsoleModal({
   onOpenAuth,
   onStoreChanged,
   onEventPreview,
+  onRolesChanged,
 }: AdminConsoleModalProps) {
   const [tab, setTab] = useState<EnterpriseTab>(initialTab);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -331,9 +334,7 @@ export function AdminConsoleModal({
     }
   }, [signedInUser]);
 
-  const hasStaffRole = authRoles.some((r) =>
-    ['SUPER_ADMIN', 'SECURITY_ADMIN', 'PRODUCT_ADMIN', 'ORDER_ADMIN', 'FINANCE_ADMIN', 'CUSTOMER_SUPPORT'].includes(r),
-  );
+  const hasStaffRole = hasStaffAccess(authRoles);
 
   const loadActiveTab = useCallback(async () => {
     if (!open || !signedInUser) return;
@@ -445,6 +446,7 @@ export function AdminConsoleModal({
         body: JSON.stringify(requiresPasscode ? { passcode: bootstrapPasscode } : {}),
       });
       setAuthRoles(res.roles);
+      onRolesChanged?.(res.roles);
       setBootstrapClaimed(true);
       setBootstrapEnabled(false);
       showOk(res.message);
@@ -767,7 +769,7 @@ export function AdminConsoleModal({
     }
   }
 
-  const tabs: Array<{ id: EnterpriseTab; label: string; icon: typeof LayoutDashboard }> = [
+  const allTabs: Array<{ id: EnterpriseTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'admin', label: 'Admin Dashboard', icon: LayoutDashboard },
     { id: 'events', label: 'Seasonal Events', icon: CalendarDays },
     { id: 'security', label: 'Security Center', icon: ShieldAlert },
@@ -775,7 +777,10 @@ export function AdminConsoleModal({
     { id: 'reseller', label: 'Reseller Hub', icon: Store },
   ];
 
-  const showStaffGate = tab !== 'reseller' && tab !== 'events' && signedInUser && !hasStaffRole;
+  // Customers only see the Reseller Hub tab; staff tabs appear only for staff/super admins.
+  const tabs = hasStaffRole ? allTabs : allTabs.filter((item) => item.id === 'reseller');
+
+  const showStaffGate = tab !== 'reseller' && signedInUser && !hasStaffRole;
 
   return (
     <div
@@ -853,7 +858,81 @@ export function AdminConsoleModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
-          {tab === 'events' ? (
+          {!signedInUser ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-800">
+              <Lock className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+              <h3 className="mt-4 text-base font-semibold">Sign in required</h3>
+              <p className="mt-1.5 max-w-sm text-xs text-zinc-500 dark:text-zinc-400">
+                Enterprise controls enforce role-based access control and two-factor authentication.
+                Sign in to access your authorized workspace.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+                className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+              >
+                Sign In / Register
+              </button>
+            </div>
+          ) : showStaffGate ? (
+            <div className="mx-auto max-w-lg rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center dark:border-zinc-800 dark:bg-[#11141C]">
+              <ShieldAlert className="mx-auto h-8 w-8 text-amber-500" />
+              <h3 className="mt-3 text-base font-semibold">Staff permission required</h3>
+              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Your account ({signedInUser.email}) does not currently hold a staff role.
+              </p>
+              {!bootstrapClaimed && bootstrapEnabled ? (
+                <div className="mt-5 space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-800">
+                  <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                    First-run setup: No Super Admin has been claimed yet.
+                  </p>
+                  {requiresPasscode && (
+                    <input
+                      type="password"
+                      value={bootstrapPasscode}
+                      onChange={(e) => setBootstrapPasscode(e.target.value)}
+                      placeholder="Enter ADMIN_BOOTSTRAP_PASSCODE"
+                      className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm sm:h-9 sm:text-xs dark:border-zinc-700 dark:bg-[#0D1017]"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleBootstrapClaim}
+                    className="h-11 w-full rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-500 sm:h-10 sm:w-auto sm:text-xs"
+                  >
+                    Claim Super Admin (One-Time Setup)
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-4 text-xs text-zinc-500">
+                  Ask a Super Admin to assign your account a staff role, or switch to the Reseller
+                  Hub tab.
+                </p>
+              )}
+            </div>
+          ) : tab !== 'reseller' && hasStaffRole && !mfaVerified ? (
+            <div className="mx-auto max-w-lg rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center dark:border-zinc-800 dark:bg-[#11141C]">
+              <Lock className="mx-auto h-8 w-8 text-blue-600 dark:text-blue-400" />
+              <h3 className="mt-3 text-base font-semibold">Two-factor verification required</h3>
+              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Staff accounts must enable and verify TOTP two-factor authentication before
+                opening Admin, Security Center, or Website Builder controls.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+                className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+              >
+                Open Account &amp; 2FA Setup
+              </button>
+            </div>
+          ) : tab === 'events' ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -942,88 +1021,6 @@ export function AdminConsoleModal({
                   );
                 })}
               </div>
-
-              {(!signedInUser || !hasStaffRole || !mfaVerified) && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
-                  You can preview any event theme immediately. To save an event live for all
-                  visitors in the database, sign in as an Admin with two-factor authentication
-                  enabled.
-                </p>
-              )}
-            </div>
-          ) : !signedInUser ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-800">
-              <Lock className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-              <h3 className="mt-4 text-base font-semibold">Sign in required</h3>
-              <p className="mt-1.5 max-w-sm text-xs text-zinc-500 dark:text-zinc-400">
-                Enterprise controls enforce role-based access control and two-factor authentication.
-                Sign in to access your authorized workspace.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenAuth();
-                }}
-                className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-              >
-                Sign In / Register
-              </button>
-            </div>
-          ) : showStaffGate ? (
-            <div className="mx-auto max-w-lg rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center dark:border-zinc-800 dark:bg-[#11141C]">
-              <ShieldAlert className="mx-auto h-8 w-8 text-amber-500" />
-              <h3 className="mt-3 text-base font-semibold">Staff permission required</h3>
-              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Your account ({signedInUser.email}) does not currently hold a staff role.
-              </p>
-              {!bootstrapClaimed && bootstrapEnabled ? (
-                <div className="mt-5 space-y-3 border-t border-zinc-200 pt-5 dark:border-zinc-800">
-                  <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                    First-run setup: No Super Admin has been claimed yet.
-                  </p>
-                  {requiresPasscode && (
-                    <input
-                      type="password"
-                      value={bootstrapPasscode}
-                      onChange={(e) => setBootstrapPasscode(e.target.value)}
-                      placeholder="Enter ADMIN_BOOTSTRAP_PASSCODE"
-                      className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm sm:h-9 sm:text-xs dark:border-zinc-700 dark:bg-[#0D1017]"
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleBootstrapClaim}
-                    className="h-11 w-full rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-500 sm:h-10 sm:w-auto sm:text-xs"
-                  >
-                    Claim Super Admin (One-Time Setup)
-                  </button>
-                </div>
-              ) : (
-                <p className="mt-4 text-xs text-zinc-500">
-                  Ask a Super Admin to assign your account a staff role, or switch to the Reseller
-                  Hub tab.
-                </p>
-              )}
-            </div>
-          ) : tab !== 'reseller' && hasStaffRole && !mfaVerified ? (
-            <div className="mx-auto max-w-lg rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center dark:border-zinc-800 dark:bg-[#11141C]">
-              <Lock className="mx-auto h-8 w-8 text-blue-600 dark:text-blue-400" />
-              <h3 className="mt-3 text-base font-semibold">Two-factor verification required</h3>
-              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Staff accounts must enable and verify TOTP two-factor authentication before
-                opening Admin, Security Center, or Website Builder controls.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenAuth();
-                }}
-                className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-              >
-                Open Account &amp; 2FA Setup
-              </button>
             </div>
           ) : tab === 'admin' ? (
             <div className="space-y-6">

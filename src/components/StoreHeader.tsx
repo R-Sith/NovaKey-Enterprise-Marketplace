@@ -28,6 +28,7 @@ interface StoreHeaderProps {
   currency: CurrencyCode;
   cartCount: number;
   signedInUser: { username: string; email: string } | null;
+  isStaff: boolean;
   effectsEnabled: boolean;
   onToggleEffects: () => void;
   onSearchChange: (value: string) => void;
@@ -54,6 +55,7 @@ export function StoreHeader({
   currency,
   cartCount,
   signedInUser,
+  isStaff,
   effectsEnabled,
   onToggleEffects,
   onSearchChange,
@@ -216,6 +218,7 @@ export function StoreHeader({
               <G2AAccountMenu
                 open={accountMenuOpen}
                 signedInUser={signedInUser}
+                isStaff={isStaff}
                 onClose={() => setAccountMenuOpen(false)}
                 onOpenAuthModal={onOpenAuthModal}
                 onOpenDashboard={onOpenDashboard}
@@ -325,14 +328,13 @@ export function StoreHeader({
             <Repeat className="h-3.5 w-3.5 text-zinc-400" />
             Passes
           </button>
-          <button
-            type="button"
-            onClick={onOpenAdminEvents}
+          <a
+            href="#top"
             className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-300 whitespace-nowrap"
           >
             <Star className="h-3.5 w-3.5" />
             {activeEvent.navLabel}
-          </button>
+          </a>
           <a
             href="#trending"
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600/90 px-3 py-1.5 font-bold text-white whitespace-nowrap"
@@ -408,13 +410,15 @@ export function StoreHeader({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenAdminEvents}
-                className="whitespace-nowrap rounded-full border border-zinc-700 px-3 py-1 text-[11px] font-semibold text-zinc-200 transition-colors hover:border-amber-400 hover:text-amber-300"
-              >
-                Manage Events
-              </button>
+              {isStaff && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminEvents}
+                  className="whitespace-nowrap rounded-full border border-zinc-700 px-3 py-1 text-[11px] font-semibold text-zinc-200 transition-colors hover:border-amber-400 hover:text-amber-300"
+                >
+                  Manage Events
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onOpenReseller}

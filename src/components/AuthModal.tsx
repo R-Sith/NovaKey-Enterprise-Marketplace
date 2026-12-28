@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Shield, X } from 'lucide-react';
 import { AuthWorkbench } from './AuthWorkbench';
+import type { SignedInUser } from '../utils/roles';
 
 interface AuthModalProps {
   open: boolean;
   initialMode?: 'login' | 'register';
   onClose: () => void;
-  onAuthChange: (user: { username: string; email: string } | null) => void;
+  onAuthChange: (user: SignedInUser | null) => void;
 }
 
 export function AuthModal({

@@ -21,6 +21,7 @@ interface ProviderStatus {
 interface G2AAccountMenuProps {
   open: boolean;
   signedInUser: { username: string; email: string } | null;
+  isStaff: boolean;
   onClose: () => void;
   onOpenAuthModal: (mode: 'login' | 'register') => void;
   onOpenDashboard: () => void;
@@ -45,6 +46,7 @@ const DEFAULT_PROVIDERS: ProviderStatus[] = [
 export function G2AAccountMenu({
   open,
   signedInUser,
+  isStaff,
   onClose,
   onOpenAuthModal,
   onOpenDashboard,
@@ -303,20 +305,22 @@ export function G2AAccountMenu({
           <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onOpenAdminEvents();
-          }}
-          className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm text-amber-300 transition-colors hover:bg-amber-500/10 hover:text-amber-200"
-        >
-          <span className="flex items-center gap-2.5">
-            <CalendarDays className="h-4 w-4" />
-            Admin &amp; Events
-          </span>
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+        {isStaff && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenAdminEvents();
+            }}
+            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-sm text-amber-300 transition-colors hover:bg-amber-500/10 hover:text-amber-200"
+          >
+            <span className="flex items-center gap-2.5">
+              <CalendarDays className="h-4 w-4" />
+              Admin &amp; Events
+            </span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );

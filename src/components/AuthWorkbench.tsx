@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { OAuthBrandLogo, type OAuthProviderKey } from './BrandVisuals';
+import type { SignedInUser } from '../utils/roles';
 
 interface SafeUser {
   id: string;
@@ -48,7 +49,7 @@ interface AuthEventItem {
 
 interface AuthWorkbenchProps {
   initialMode?: 'login' | 'register' | 'forgot';
-  onAuthChange?: (user: { username: string; email: string } | null) => void;
+  onAuthChange?: (user: SignedInUser | null) => void;
 }
 
 export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkbenchProps) {
@@ -101,6 +102,7 @@ export function AuthWorkbench({ initialMode = 'login', onAuthChange }: AuthWorkb
       onAuthChangeRef.current?.({
         username: statusData.user.username,
         email: statusData.user.email,
+        roles: statusData.user.roles ?? [],
       });
 
       const [sesRes, evtRes] = await Promise.all([
